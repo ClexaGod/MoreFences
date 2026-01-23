@@ -4,6 +4,7 @@ import org.allaymc.api.block.type.BlockType;
 import org.allaymc.api.item.ItemStack;
 import org.allaymc.api.item.creative.CreativeItemCategory;
 import org.allaymc.api.item.creative.CreativeItemGroup;
+import org.allaymc.api.item.creative.CreativeItemGroups;
 import org.allaymc.api.item.recipe.ShapedRecipe;
 import org.allaymc.api.item.recipe.descriptor.ItemDescriptor;
 import org.allaymc.api.item.recipe.descriptor.ItemTypeDescriptor;
@@ -16,31 +17,16 @@ import org.allaymc.server.block.type.BlockStateDefinition;
 import org.allaymc.server.block.type.BlockStateDefinition.MaterialInstance;
 import org.allaymc.server.block.type.BlockStateDefinition.Materials;
 import org.allaymc.server.block.type.CustomBlockDefinitionGenerator;
-import org.cloudburstmc.nbt.NbtMap;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 public class MoreFences extends Plugin {
+
     public static final String NAMESPACE = "ClexaGod";
 
     private static final String GEOMETRY_ID = "geometry.custom_fence";
-
-    private static final Map<String, NbtMap> GEOMETRY_COMPONENT = Map.of(
-            "minecraft:geometry",
-            NbtMap.builder()
-                    .putString("identifier", GEOMETRY_ID)
-                    .putCompound("bone_visibility", NbtMap.builder()
-                            .putString("pole", "q.block_state('pa:in_world')")
-                            .putString("inventory", "!q.block_state('pa:in_world')")
-                            .putString("east", "q.block_state('pa:east')")
-                            .putString("north", "q.block_state('pa:north')")
-                            .putString("west", "q.block_state('pa:west')")
-                            .putString("south", "q.block_state('pa:south')")
-                            .build())
-                    .build()
-    );
 
     private final Map<Identifier, BlockType<?>> fenceTypes = new LinkedHashMap<>();
 
@@ -69,10 +55,17 @@ public class MoreFences extends Plugin {
             Identifier id = new Identifier(NAMESPACE, def.path());
 
             var definition = BlockStateDefinition.builder()
-                    .geometry(GEOMETRY_ID)
-                    .materials(Materials.builder()
-                            .any(MaterialInstance.alphaTest(def.textureKey()))
-                            .build())
+                    .geometry(BlockStateDefinition.Geometry.builder()
+                            .identifier(GEOMETRY_ID)
+                            .boneVisibility("pole", FenceProperties.IN_WORLD)
+                            .boneVisibility("inventory", FenceProperties.IN_WORLD, false)
+                            .boneVisibility("north", FenceProperties.NORTH)
+                            .boneVisibility("south", FenceProperties.SOUTH)
+                            .boneVisibility("east", FenceProperties.EAST)
+                            .boneVisibility("west", FenceProperties.WEST)
+                            .build()
+                    )
+                    .materials(Materials.builder().any(MaterialInstance.alphaTest(def.textureKey())))
                     .displayName(def.displayNameKey(NAMESPACE))
                     .build();
 
@@ -85,8 +78,8 @@ public class MoreFences extends Plugin {
                             FenceProperties.EAST,
                             FenceProperties.WEST
                     )
-                    .addComponent(BlockStateDataComponentImpl.ofDirectDynamic(FenceStateData::fromState))
-                    .blockDefinitionGenerator(CustomBlockDefinitionGenerator.of(state -> definition, GEOMETRY_COMPONENT))
+                    .addComponent(BlockStateDataComponentImpl.ofCachedDynamic(FenceStateData::fromState))
+                    .blockDefinitionGenerator(CustomBlockDefinitionGenerator.ofConstant(definition))
                     .build();
 
             fenceTypes.put(id, type);
@@ -99,10 +92,10 @@ public class MoreFences extends Plugin {
         }
 
         CreativeItemCategory construction = Registries.CREATIVE_ITEMS.getConstructionCategory();
-        CreativeItemGroup group = construction.getNamedGroup("itemGroup.name.fence");
+        CreativeItemGroup group = construction.getNamedGroup(CreativeItemGroups.FENCE);
         if (group == null) {
             ItemStack icon = fenceTypes.values().iterator().next().getItemType().createItemStack();
-            group = construction.registerGroup("itemGroup.name.fence", icon);
+            group = construction.registerGroup(CreativeItemGroups.FENCE, icon);
         }
 
         for (var type : fenceTypes.values()) {

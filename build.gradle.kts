@@ -5,7 +5,7 @@ plugins {
 
 group = "MoreFences.ClexaGod.morefences"
 description = "Adds multiple custom fences"
-version = "0.1.0"
+version = "0.2.0"
 
 java {
     toolchain {
